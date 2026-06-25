@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#3d6b4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BLW Calendar">
+<title>BLW Meal Calendar</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #f4f4f1; color: #1a1a1a; font-size: 15px; }
+.header { background: #3d6b4f; color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 20; }
+.header h1 { font-size: 16px; font-weight: 700; }
+.header p { font-size: 11px; opacity: 0.8; margin-top: 1px; }
+.nav-tabs { display: flex; background: white; border-bottom: 1px solid #e5e5e5; position: sticky; top: 50px; z-index: 19; }
+.nav-tab { flex: 1; padding: 10px 4px; text-align: center; font-size: 11px; font-weight: 700; color: #999; cursor: pointer; border-bottom: 2px solid transparent; background: none; border-top: none; border-left: none; border-right: none; }
+.nav-tab.active { color: #3d6b4f; border-bottom-color: #3d6b4f; }
+.week-tabs { display: flex; overflow-x: auto; gap: 8px; padding: 10px 12px; scrollbar-width: none; }
+.week-tabs::-webkit-scrollbar { display: none; }
+.week-tab { flex-shrink: 0; padding: 6px 16px; border-radius: 20px; border: 1.5px solid #ddd; background: white; cursor: pointer; font-size: 13px; font-weight: 500; }
+.week-tab.active { background: #3d6b4f; color: white; border-color: #3d6b4f; }
+.day-section { margin: 0 12px 12px; background: white; border-radius: 14px; border: 1px solid #e5e5e5; overflow: hidden; }
+.day-header { background: #3d6b4f; color: white; padding: 10px 14px; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+.day-progress { font-size: 11px; opacity: 0.8; }
+.progress-bar-wrap { height: 3px; background: rgba(61,107,79,0.15); }
+.progress-bar { height: 3px; background: #3d6b4f; transition: width 0.3s; }
+.meal-row { padding: 10px 14px; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background 0.15s; }
+.meal-row:last-of-type { border-bottom: none; }
+.meal-row.done-row { background: #fafff8; }
+.meal-top { display: flex; gap: 10px; align-items: flex-start; }
+.check-circle { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #ddd; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white; transition: all 0.2s; }
+.check-circle.done { background: #3d6b4f; border-color: #3d6b4f; }
+.meal-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #999; margin-bottom: 2px; }
+.meal-name { font-size: 13px; line-height: 1.4; }
+.meal-name.done { text-decoration: line-through; color: #aaa; }
+.tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+.tag { font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 600; }
+.tag-egg{background:#fff3e0;color:#b45309} .tag-peanut{background:#fef9c3;color:#854d0e}
+.tag-tree-nut{background:#f0fdf4;color:#166534} .tag-wheat{background:#fff1f2;color:#9f1239}
+.tag-soy{background:#eff6ff;color:#1d4ed8} .tag-fish{background:#ecfeff;color:#0e7490}
+.tag-shellfish{background:#fdf4ff;color:#7e22ce} .tag-sesame{background:#fef3c7;color:#92400e}
+.tip-btn { margin-top: 6px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; border-radius: 8px; padding: 3px 8px; font-size: 11px; cursor: pointer; display: inline-block; }
+.day-notes { padding: 8px 14px 12px; border-top: 1px solid #f0f0f0; }
+.day-notes textarea { width: 100%; border: 1px solid #e5e5e5; border-radius: 8px; padding: 7px 10px; font-size: 13px; resize: none; font-family: inherit; outline: none; background: #fafafa; }
+.day-notes textarea:focus { border-color: #3d6b4f; background: white; }
+.safety { margin: 0 12px 24px; background: #fff8e1; border: 1px solid #ffe082; border-radius: 14px; padding: 12px 14px; font-size: 13px; color: #6d4c00; line-height: 1.7; }
+.safety-title { font-weight: 700; margin-bottom: 4px; }
+.shop-section { padding: 12px; }
+.shop-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.shop-header h2 { font-size: 15px; font-weight: 700; }
+.shop-category { margin-bottom: 14px; }
+.shop-cat-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #999; margin-bottom: 6px; }
+.shop-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: white; border-radius: 10px; margin-bottom: 6px; border: 1px solid #e5e5e5; cursor: pointer; }
+.shop-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #ddd; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: white; }
+.shop-check.checked { background: #3d6b4f; border-color: #3d6b4f; }
+.shop-name { font-size: 13px; }
+.shop-name.checked { text-decoration: line-through; color: #aaa; }
+.allergy-section { padding: 12px; }
+.allergy-section h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.allergy-section > p { font-size: 12px; color: #888; margin-bottom: 12px; }
+.allergen-card { background: white; border-radius: 12px; border: 1px solid #e5e5e5; padding: 12px 14px; margin-bottom: 10px; }
+.allergen-name { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.allergen-statuses { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.status-btn { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1.5px solid #ddd; background: white; color: #666; }
+.allergen-date { display: flex; align-items: center; gap: 8px; }
+.allergen-date label { font-size: 12px; color: #888; }
+.allergen-date input { border: 1px solid #e5e5e5; border-radius: 8px; padding: 5px 8px; font-size: 12px; outline: none; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: white; border-radius: 20px 20px 0 0; padding: 20px; width: 100%; max-width: 480px; max-height: 70vh; overflow-y: auto; }
+.modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.modal-sub { font-size: 13px; color: #888; margin-bottom: 14px; }
+.modal ul { padding-left: 18px; }
+.modal li { font-size: 14px; line-height: 1.7; margin-bottom: 4px; color: #333; }
+.modal-close { display: block; margin-top: 16px; width: 100%; padding: 12px; background: #3d6b4f; color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.view { display: none; }
+.view.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🥦 BLW Meal Calendar</h1>
+  <p>6 months+ · No dairy · All major allergens</p>
+</div>
+
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="switchView('meals')">📅 Meals</button>
+  <button class="nav-tab" onclick="switchView('shop')">🛒 Shopping</button>
+  <button class="nav-tab" onclick="switchView('allergy')">🌿 Allergens</button>
+</div>
+
+<!-- MEALS -->
+<div id="view-meals" class="view active">
+  <div class="week-tabs" id="meal-week-tabs"></div>
+  <div id="days-container"></div>
+  <div class="safety">
+    <div class="safety-title">⚠️ Safety reminders</div>
+    No honey before 12 months · No added salt or sugar · All foods soft enough to squash between fingers · Cut grapes & tomatoes into quarters · Thin nut butters with water or breast milk · Always supervise · Introduce one allergen at a time, wait 3 days before the next
+  </div>
+</div>
+
+<!-- SHOPPING -->
+<div id="view-shop" class="view">
+  <div class="shop-section">
+    <div class="shop-header"><h2 id="shop-title">Week 1 Shopping List</h2></div>
+    <div class="week-tabs" id="shop-week-tabs"></div>
+    <div id="shop-list"></div>
+  </div>
+</div>
+
+<!-- ALLERGENS -->
+<div id="view-allergy" class="view">
+  <div class="allergy-section">
+    <h2>Allergen Tracker</h2>
+    <p>Log when you introduced each allergen and how baby responded.</p>
+    <div id="allergen-cards"></div>
+  </div>
+</div>
+
+<!-- TIP MODAL -->
+<div class="modal-overlay" id="tipModal" onclick="closeTipOutside(event)">
+  <div class="modal">
+    <h3 id="tipTitle"></h3>
+    <div class="modal-sub" id="tipMeal"></div>
+    <ul id="tipSteps"></ul>
+    <button class="modal-close" onclick="closeModal()">Got it ✓</button>
+  </div>
+</div>
+
+<script>
+// ── State (localStorage) ──
+const S = {
+  cooked: JSON.parse(localStorage.getItem('blw_cooked')||'{}'),
+  notes:  JSON.parse(localStorage.getItem('blw_notes')||'{}'),
+  shop:   JSON.parse(localStorage.getItem('blw_shop')||'{}'),
+  allerg: JSON.parse(localStorage.getItem('blw_allerg')||'{}'),
+};
+const save = k => localStorage.setItem('blw_'+k, JSON.stringify(S[k]));
+
+let mealWeek = 0, shopWeek = 0;
+
+// ── Data ──
+const weeks = [
+  [
+    {day:"Monday",meals:[{label:"Breakfast",name:"Scrambled egg strips + mashed avocado",tags:[["Egg","egg"]]},{label:"Lunch",name:"Soft steamed broccoli + sweet potato spears",tags:[]},{label:"Dinner",name:"Soft salmon flakes + mashed peas",tags:[["Fish","fish"]]}]},
+    {day:"Tuesday",meals:[{label:"Breakfast",name:"Soft oat porridge fingers + banana",tags:[["Wheat","wheat"]]},{label:"Lunch",name:"Steamed carrot sticks + mashed butternut squash",tags:[]},{label:"Dinner",name:"Soft tofu cubes + steamed green beans",tags:[["Soy","soy"]]}]},
+    {day:"Wednesday",meals:[{label:"Breakfast",name:"Scrambled egg + soft pear slices",tags:[["Egg","egg"]]},{label:"Lunch",name:"Thin peanut butter on soft toast strips",tags:[["Peanut","peanut"],["Wheat","wheat"]]},{label:"Dinner",name:"Flaked cod + mashed sweet potato",tags:[["Fish","fish"]]}]},
+    {day:"Thursday",meals:[{label:"Breakfast",name:"Mashed banana pancake (egg)",tags:[["Egg","egg"]]},{label:"Lunch",name:"Soft roasted zucchini + mashed lentils",tags:[]},{label:"Dinner",name:"Soft pasta in tomato sauce",tags:[["Wheat","wheat"]]}]},
+    {day:"Friday",meals:[{label:"Breakfast",name:"Oat fingers + mashed mango",tags:[["Wheat","wheat"]]},{label:"Lunch",name:"Soft tofu strips + steamed peas",tags:[["Soy","soy"]]},{label:"Dinner",name:"Almond butter on soft rice cake strip",tags:[["Tree nut","tree-nut"]]}]},
+    {day:"Saturday",meals:[{label:"Breakfast",name:"Egg omelette fingers + soft melon",tags:[["Egg","egg"]]},{label:"Lunch",name:"Thin hummus + cucumber spears",tags:[]},{label:"Dinner",name:"Soft shrimp pieces + mashed sweet potato",tags:[["Shellfish","shellfish"]]}]},
+    {day:"Sunday",meals:[{label:"Breakfast",name:"Tahini on soft toast strips",tags:[["Sesame","sesame"],["Wheat","wheat"]]},{label:"Lunch",name:"Soft salmon + steamed broccoli",tags:[["Fish","fish"]]},{label:"Dinner",name:"Soft pasta + peas + olive oil",tags:[["Wheat","wheat"]]}]}
+  ],
+  [
+    {day:"Monday",meals:[{label:"Breakfast",name:"Scrambled egg + soft peach slices",tags:[["Egg","egg"]]},{label:"Lunch",name:"Peanut butter soft toast fingers",tags:[["Peanut","peanut"],["Wheat","wheat"]]},{label:"Dinner",name:"Flaked trout + mashed parsnip",tags:[["Fish","fish"]]}]},
+    {day:"Tuesday",meals:[{label:"Breakfast",name:"Oat banana fingers",tags:[["Wheat","wheat"]]},{label:"Lunch",name:"Soft tofu + roasted soft carrot",tags:[["Soy","soy"]]},{label:"Dinner",name:"Walnut-dusted soft zucchini fingers",tags:[["Tree nut","tree-nut"]]}]},
+    {day:"Wednesday",meals:[{label:"Breakfast",name:"Egg & banana mini pancakes",tags:[["Egg","egg"]]},{label:"Lunch",name:"Soft pasta with olive oil & peas",tags:[["Wheat","wheat"]]},{label:"Dinner",name:"Soft shrimp + mashed butternut",tags:[["Shellfish","shellfish"]]}]},
+    {day:"Thursday",meals:[{label:"Breakfast",name:"Tahini-drizzled soft toast strip",tags:[["Sesame","sesame"],["Wheat","wheat"]]},{label:"Lunch",name:"Mashed edamame + steamed carrot",tags:[["Soy","soy"]]},{label:"Dinner",name:"Baked salmon flakes + sweet potato mash",tags:[["Fish","fish"]]}]},
+    {day:"Friday",meals:[{label:"Breakfast",name:"Scrambled egg + soft kiwi",tags:[["Egg","egg"]]},{label:"Lunch",name:"Almond butter soft rice cake",tags:[["Tree nut","tree-nut"]]},{label:"Dinner",name:"Soft soy noodles + steamed broccoli",tags:[["Soy","soy"],["Wheat","wheat"]]}]},
+    {day:"Saturday",meals:[{label:"Breakfast",name:"Oat fingers + mashed banana",tags:[["Wheat","wheat"]]},{label:"Lunch",name:"Thin peanut butter + soft pear",tags:[["Peanut","peanut"]]},{label:"Dinner",name:"Crab flakes + mashed avocado",tags:[["Shellfish","shellfish"]]}]},
+    {day:"Sunday",meals:[{label:"Breakfast",name:"Egg omelette + soft mango",tags:[["Egg","egg"]]},{label:"Lunch",name:"Sesame soft breadstick + cucumber",tags:[["Sesame","sesame"],["Wheat","wheat"]]},{label:"Dinner",name:"Soft lentil patties + steamed peas",tags:[]}]}
+  ],
+  [
+    {day:"Monday",meals:[{label:"Breakfast",name:"Egg & oat pancake fingers",tags:[["Egg","egg"],["Wheat","wheat"]]},{label:"Lunch",name:"Soft tofu + steamed sweet potato",tags:[["Soy","soy"]]},{label:"Dinner",name:"Salmon + soft pasta",tags:[["Fish","fish"],["Wheat","wheat"]]}]},
+    {day:"Tuesday",meals:[{label:"Breakfast",name:"Tahini banana toast strips",tags:[["Sesame","sesame"],["Wheat","wheat"]]},{label:"Lunch",name:"Thin peanut butter on soft apple slices",tags:[["Peanut","peanut"]]},{label:"Dinner",name:"Soft shrimp + carrot mash",tags:[["Shellfish","shellfish"]]}]},
+    {day:"Wednesday",meals:[{label:"Breakfast",name:"Scrambled egg + soft melon",tags:[["Egg","egg"]]},{label:"Lunch",name:"Almond butter soft oat bar",tags:[["Tree nut","tree-nut"],["Wheat","wheat"]]},{label:"Dinner",name:"Flaked cod + mashed peas",tags:[["Fish","fish"]]}]},
+    {day:"Thursday",meals:[{label:"Breakfast",name:"Oat fingers + mashed strawberry",tags:[["Wheat","wheat"]]},{label:"Lunch",name:"Edamame mash + soft steamed broccoli",tags:[["Soy","soy"]]},{label:"Dinner",name:"Soft pasta with pea sauce",tags:[["Wheat","wheat"]]}]},
+    {day:"Friday",meals:[{label:"Breakfast",name:"Egg & banana pancake",tags:[["Egg","egg"]]},{label:"Lunch",name:"Cashew butter thin spread on soft toast",tags:[["Tree nut","tree-nut"],["Wheat","wheat"]]},{label:"Dinner",name:"Soft crab meat + sweet potato spears",tags:[["Shellfish","shellfish"]]}]},
+    {day:"Saturday",meals:[{label:"Breakfast",name:"Sesame oat fingers + banana",tags:[["Sesame","sesame"],["Wheat","wheat"]]},{label:"Lunch",name:"Thin peanut butter + soft pear slices",tags:[["Peanut","peanut"]]},{label:"Dinner",name:"Baked salmon + steamed zucchini",tags:[["Fish","fish"]]}]},
+    {day:"Sunday",meals:[{label:"Breakfast",name:"Scrambled egg + soft kiwi",tags:[["Egg","egg"]]},{label:"Lunch",name:"Soft tofu strips + mashed avocado",tags:[["Soy","soy"]]},{label:"Dinner",name:"Soft lentil patties + roasted carrot",tags:[]}]}
+  ],
+  [
+    {day:"Monday",meals:[{label:"Breakfast",name:"Egg oat fingers + peach",tags:[["Egg","egg"],["Wheat","wheat"]]},{label:"Lunch",name:"Thin peanut butter + banana strips",tags:[["Peanut","peanut"]]},{label:"Dinner",name:"Soft trout flakes + mashed parsnip",tags:[["Fish","fish"]]}]},
+    {day:"Tuesday",meals:[{label:"Breakfast",name:"Tahini drizzle soft toast + avocado",tags:[["Sesame","sesame"],["Wheat","wheat"]]},{label:"Lunch",name:"Soft edamame + carrot sticks",tags:[["Soy","soy"]]},{label:"Dinner",name:"Soft shrimp + mashed sweet potato",tags:[["Shellfish","shellfish"]]}]},
+    {day:"Wednesday",meals:[{label:"Breakfast",name:"Scrambled egg + soft papaya",tags:[["Egg","egg"]]},{label:"Lunch",name:"Walnut powder on soft banana slices",tags:[["Tree nut","tree-nut"]]},{label:"Dinner",name:"Soft pasta + flaked salmon",tags:[["Wheat","wheat"],["Fish","fish"]]}]},
+    {day:"Thursday",meals:[{label:"Breakfast",name:"Oat & banana fingers",tags:[["Wheat","wheat"]]},{label:"Lunch",name:"Soft tofu + steamed green beans",tags:[["Soy","soy"]]},{label:"Dinner",name:"Almond butter on soft oat strip",tags:[["Tree nut","tree-nut"],["Wheat","wheat"]]}]},
+    {day:"Friday",meals:[{label:"Breakfast",name:"Egg omelette fingers + soft mango",tags:[["Egg","egg"]]},{label:"Lunch",name:"Sesame breadstick + cucumber spears",tags:[["Sesame","sesame"],["Wheat","wheat"]]},{label:"Dinner",name:"Crab flakes + mashed avocado",tags:[["Shellfish","shellfish"]]}]},
+    {day:"Saturday",meals:[{label:"Breakfast",name:"Thin peanut butter on soft toast + banana",tags:[["Peanut","peanut"],["Wheat","wheat"]]},{label:"Lunch",name:"Flaked cod + steamed broccoli",tags:[["Fish","fish"]]},{label:"Dinner",name:"Soft tofu noodles + pea mash",tags:[["Soy","soy"]]}]},
+    {day:"Sunday",meals:[{label:"Breakfast",name:"Egg & oat pancake + soft pear",tags:[["Egg","egg"],["Wheat","wheat"]]},{label:"Lunch",name:"Tahini hummus + soft carrot sticks",tags:[["Sesame","sesame"]]},{label:"Dinner",name:"Soft lentil patties + sweet potato mash",tags:[]}]}
+  ]
+];
+
+const tips = {
+  "Soft salmon flakes":{title:"Cooking salmon for baby",steps:["Steam or bake at 180°C for 12–15 min until cooked through.","Flake with a fork into small soft pieces once cool.","Check carefully for any bones before serving.","Serve with mashed peas or sweet potato."]},
+  "Flaked cod":{title:"Cooking cod for baby",steps:["Steam or poach for 8–10 min until it flakes easily.","Cool and flake, removing all bones.","Cod is very mild — great first fish.","Pair with mashed sweet potato."]},
+  "Flaked trout":{title:"Cooking trout for baby",steps:["Bake at 180°C for 10–12 min.","Flake and check for pin bones thoroughly.","Pair with mild veg to balance the flavour."]},
+  "Soft trout flakes":{title:"Cooking trout for baby",steps:["Bake at 180°C for 10–12 min.","Flake and check for pin bones thoroughly.","Pair with mild veg to balance the flavour."]},
+  "Soft shrimp":{title:"Cooking shrimp for baby",steps:["Use peeled, deveined shrimp. Boil 2–3 min until pink.","Slice lengthways into strips — never serve whole (choking risk).","Introduce in the morning to watch for reactions."]},
+  "Crab flakes":{title:"Preparing crab for baby",steps:["Use cooked white crab meat — tinned is fine (no added salt).","Check carefully for shell fragments.","Mix with mashed avocado or sweet potato."]},
+  "Soft tofu":{title:"Preparing tofu for baby",steps:["Use firm tofu — not silken (too slippery).","Cut into finger-sized strips.","Pan-fry in olive oil 2–3 min per side until lightly golden.","No salt or soy sauce needed."]},
+  "Walnut-dusted":{title:"Using walnuts safely",steps:["Never give whole or chopped nuts — choking hazard.","Blend into a fine powder in a food processor.","Dust lightly over soft foods like banana slices."]},
+  "Almond butter":{title:"Serving almond butter safely",steps:["Always use smooth almond butter — never crunchy.","Thin with water or breast milk until it drips off a spoon.","Spread a very thin layer on soft toast strips.","Thick nut butter is a choking hazard."]},
+  "Thin peanut butter":{title:"Serving peanut butter safely",steps:["Use smooth peanut butter — no added salt or sugar.","Thin with water or breast milk to dripping consistency.","Spread thinly on soft toast strips.","Never serve thick or straight from the jar."]},
+  "Tahini":{title:"Using tahini for baby",steps:["Tahini = sesame paste — counts as introducing sesame.","Use plain tahini with no added salt.","Drizzle thinly on toast or mix into hummus.","Mixing with banana helps the bitter taste."]},
+  "Mashed banana pancake":{title:"Baby banana pancakes",steps:["Mash 1 ripe banana with 1 egg until smooth.","Cook tablespoon-sized rounds on low heat, 2 min each side.","Should be soft — not crispy.","No flour, sugar or salt needed."]},
+  "Egg & banana mini pancakes":{title:"Baby banana pancakes",steps:["Mash 1 ripe banana with 1 egg.","Cook small rounds for 2 min each side.","Cool then cut into strips for easy gripping."]},
+  "Egg & oat pancake":{title:"Egg & oat pancakes",steps:["Mix 2 tbsp rolled oats, 1 egg, and a splash of water.","Let oats soak 2 min to soften.","Cook small rounds 2–3 min each side.","Cut into strips — ensure soft all the way through."]},
+  "Soft pasta":{title:"Pasta tips for baby",steps:["Cook 2–3 min longer than package instructions.","Penne or fusilli shapes are easiest to grip.","Toss in olive oil to prevent sticking.","No salt in cooking water."]},
+  "Soft soy noodles":{title:"Cooking soy noodles for baby",steps:["Cook until very soft, then cut into 3–4cm lengths with scissors.","Long noodles are a choking hazard.","Toss in a tiny amount of sesame oil."]},
+  "Cashew butter":{title:"Serving cashew butter safely",steps:["Use smooth cashew butter with no added salt.","Thin with water until it drips off a spoon.","Spread very thinly on soft toast.","This introduces tree nuts as an allergen."]},
+};
+function getTipKey(name){ return Object.keys(tips).find(k=>name.includes(k)); }
+
+const shopCats = {
+  "🥩 Protein":["salmon","trout","cod","shrimp","crab","egg","tofu","lentils","edamame"],
+  "🥦 Vegetables":["broccoli","sweet potato","carrot","zucchini","peas","green beans","butternut squash","parsnip","cucumber"],
+  "🍌 Fruit":["banana","avocado","mango","pear","peach","kiwi","melon","apple","strawberry","papaya"],
+  "🌾 Grains":["oats","pasta","toast","rice cake","breadstick","noodles"],
+  "🥜 Spreads":["peanut butter","almond butter","cashew butter","tahini","hummus","olive oil"],
+};
+function getShopItems(wi){
+  const s=new Set();
+  weeks[wi].forEach(d=>d.meals.forEach(m=>{
+    const n=m.name.toLowerCase();
+    Object.values(shopCats).flat().forEach(i=>{if(n.includes(i))s.add(i);});
+  }));
+  return s;
+}
+
+const allergenList=[
+  {name:"Egg",emoji:"🥚",cls:"egg"},{name:"Peanut",emoji:"🥜",cls:"peanut"},
+  {name:"Tree nuts",emoji:"🌰",cls:"tree-nut"},{name:"Wheat / Gluten",emoji:"🌾",cls:"wheat"},
+  {name:"Soy",emoji:"🫘",cls:"soy"},{name:"Fish",emoji:"🐟",cls:"fish"},
+  {name:"Shellfish",emoji:"🦐",cls:"shellfish"},{name:"Sesame",emoji:"🫙",cls:"sesame"},
+];
+const statuses=["Not tried","Introduced","Tolerated","Reaction"];
+const statusStyles={"Not tried":"#f3f4f6|#374151|#9ca3af","Introduced":"#eff6ff|#1d4ed8|#3b82f6","Tolerated":"#f0fdf4|#15803d|#22c55e","Reaction":"#fff1f2|#be123c|#f43f5e"};
+
+// ── Render Meals ──
+function renderMeals(){
+  document.getElementById('meal-week-tabs').innerHTML = weeks.map((_,i)=>
+    `<button class="week-tab ${i===mealWeek?'active':''}" onclick="setMealWeek(${i})">Week ${i+1}</button>`
+  ).join('');
+  document.getElementById('days-container').innerHTML = weeks[mealWeek].map((d,di)=>{
+    const cooked = S.cooked[`${mealWeek}-${di}`]||[false,false,false];
+    const done = cooked.filter(Boolean).length;
+    const pct = Math.round(done/3*100);
+    const note = S.notes[`${mealWeek}-${di}`]||'';
+    return `<div class="day-section">
+      <div class="day-header"><span>${d.day}</span><span class="day-progress">${done}/3 ✓</span></div>
+      <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+      ${d.meals.map((m,mi)=>{
+        const isDone=!!cooked[mi];
+        const tk=getTipKey(m.name);
+        return `<div class="meal-row ${isDone?'done-row':''}" onclick="toggleCooked(${mealWeek},${di},${mi})">
+          <div class="meal-top">
+            <div class="check-circle ${isDone?'done':''}">${isDone?'✓':''}</div>
+            <div style="flex:1">
+              <div class="meal-label">${m.label}</div>
+              <div class="meal-name ${isDone?'done':''}">${m.name}</div>
+              ${m.tags.length?`<div class="tags">${m.tags.map(([l,c])=>`<span class="tag tag-${c}">${l}</span>`).join('')}</div>`:''}
+              ${tk?`<button class="tip-btn" onclick="event.stopPropagation();showTip('${tk}','${m.name.replace(/'/g,"\\'")}')">👨‍🍳 How to cook</button>`:''}
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+      <div class="day-notes">
+        <textarea rows="2" placeholder="Notes for ${d.day}..." onchange="saveNote(${mealWeek},${di},this.value)" onclick="event.stopPropagation()">${note}</textarea>
+      </div>
+    </div>`;
+  }).join('');
+}
+function setMealWeek(i){mealWeek=i;renderMeals();window.scrollTo({top:0,behavior:'smooth'});}
+function toggleCooked(w,d,m){
+  const k=`${w}-${d}`;
+  if(!S.cooked[k])S.cooked[k]=[false,false,false];
+  S.cooked[k][m]=!S.cooked[k][m];
+  save('cooked');renderMeals();
+}
+function saveNote(w,d,v){S.notes[`${w}-${d}`]=v;save('notes');}
+
+// ── Render Shop ──
+function renderShop(){
+  document.getElementById('shop-title').textContent=`Week ${shopWeek+1} Shopping List`;
+  document.getElementById('shop-week-tabs').innerHTML=weeks.map((_,i)=>
+    `<button class="week-tab ${i===shopWeek?'active':''}" onclick="setShopWeek(${i})">Week ${i+1}</button>`
+  ).join('');
+  const items=getShopItems(shopWeek);
+  let html='';
+  Object.entries(shopCats).forEach(([cat,catItems])=>{
+    const m=catItems.filter(i=>items.has(i));
+    if(!m.length)return;
+    html+=`<div class="shop-category"><div class="shop-cat-title">${cat}</div>`;
+    m.forEach(item=>{
+      const k=`${shopWeek}-${item}`;
+      const chk=!!S.shop[k];
+      html+=`<div class="shop-item" onclick="toggleShop('${item}')">
+        <div class="shop-check ${chk?'checked':''}">${chk?'✓':''}</div>
+        <span class="shop-name ${chk?'checked':''}">${item.charAt(0).toUpperCase()+item.slice(1)}</span>
+      </div>`;
+    });
+    html+=`</div>`;
+  });
+  document.getElementById('shop-list').innerHTML=html;
+}
+function setShopWeek(i){shopWeek=i;renderShop();}
+function toggleShop(item){const k=`${shopWeek}-${item}`;S.shop[k]=!S.shop[k];save('shop');renderShop();}
+
+// ── Render Allergens ──
+function renderAllergens(){
+  document.getElementById('allergen-cards').innerHTML=allergenList.map(a=>{
+    const d=S.allerg[a.cls]||{status:"Not tried",date:""};
+    return `<div class="allergen-card">
+      <div class="allergen-name">${a.emoji} ${a.name}</div>
+      <div class="allergen-statuses">
+        ${statuses.map(s=>{
+          const [bg,color,border]=(statusStyles[s]||'#eee|#333|#ccc').split('|');
+          const active=d.status===s;
+          return `<button class="status-btn" onclick="setStatus('${a.cls}','${s}')"
+            style="background:${active?bg:'white'};color:${active?color:'#666'};border-color:${active?border:'#ddd'}">${s}</button>`;
+        }).join('')}
+      </div>
+      ${d.status!=="Not tried"?`<div class="allergen-date">
+        <label>Date introduced:</label>
+        <input type="date" value="${d.date||''}" onchange="setDate('${a.cls}',this.value)">
+      </div>`:''}
+    </div>`;
+  }).join('');
+}
+function setStatus(cls,status){if(!S.allerg[cls])S.allerg[cls]={status:"Not tried",date:""};S.allerg[cls].status=status;save('allerg');renderAllergens();}
+function setDate(cls,date){if(!S.allerg[cls])S.allerg[cls]={status:"Not tried",date:""};S.allerg[cls].date=date;save('allerg');}
+
+// ── Tips ──
+function showTip(key,meal){
+  const t=tips[key];if(!t)return;
+  document.getElementById('tipTitle').textContent=t.title;
+  document.getElementById('tipMeal').textContent=meal;
+  document.getElementById('tipSteps').innerHTML=t.steps.map(s=>`<li>${s}</li>`).join('');
+  document.getElementById('tipModal').classList.add('open');
+}
+function closeModal(){document.getElementById('tipModal').classList.remove('open');}
+function closeTipOutside(e){if(e.target.id==='tipModal')closeModal();}
+
+// ── View Switching ──
+function switchView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  event.target.classList.add('active');
+  if(v==='shop')renderShop();
+  if(v==='allergy')renderAllergens();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── Init ──
+renderMeals();
+</script>
+</body>
+</html>
